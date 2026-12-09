@@ -22,6 +22,8 @@ def _check_birthdate(birthdate) -> str:
         born = date.fromisoformat(birthdate)
     except ValueError:
         raise ValueError(f"birthdate: '{birthdate}' не дата в формате YYYY-MM-DD")
+    if born.isoformat() != birthdate:
+        raise ValueError(f"birthdate: '{birthdate}' должна быть строго YYYY-MM-DD")
     if born > date.today():
         raise ValueError(f"birthdate: '{birthdate}' дата в будущем")
     return birthdate
@@ -94,7 +96,10 @@ def format_student(rec: dict) -> str:
     for word in words[1:3]:
         initials += word[0].upper() + "."
     age = student_age(rec)
-    return (f"{words[0].capitalize()} {initials} ({rec['group']}), "
+    name = words[0].capitalize()
+    if initials != "":
+        name += " " + initials
+    return (f"{name} ({rec['group']}), "
             f"{age} {_years_word(age)}, GPA {rec['gpa']:.2f}")
 
 
@@ -108,11 +113,18 @@ def student_from_dict(d: dict) -> dict:
     """Запись из словаря: берёт ровно нужные ключи, проверяет значения.
 
     ValueError: не словарь, нет нужного ключа или неверное значение.
-    Лишние ключи в d игнорируются.
+    Лишние ключи в d игнорируются. gpa-строку ("4.3") приводит к float.
     """
     if type(d) != dict:
         raise ValueError("запись должна быть словарём")
     for key in STUDENT_FIELDS:
         if key not in d:
             raise ValueError(f"нет ключа {key}")
-    return make_student(d["fio"], d["birthdate"], d["group"], d["gpa"])
+    gpa = d["gpa"]
+    if type(gpa) == str:
+        # из CSV gpa приходит строкой, приводим к float здесь
+        try:
+            gpa = float(gpa)
+        except ValueError:
+            raise ValueError(f"gpa: '{gpa}' не число")
+    return make_student(d["fio"], d["birthdate"], d["group"], gpa)

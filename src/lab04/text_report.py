@@ -14,6 +14,7 @@ def count_words(text: str) -> dict[str, int]:
 
 
 def main() -> None:
+    """Читает файлы, считает частоты слов, пишет CSV-отчёты и итог в консоль."""
     parser = argparse.ArgumentParser(description="Отчёт по частотам слов")
     parser.add_argument("--in", dest="inputs", nargs="+", default=["data/lab04/input.txt"])
     parser.add_argument("--out", "--total", dest="out", default="data/lab04/report.csv")
@@ -31,6 +32,9 @@ def main() -> None:
             sys.exit(1)
         except UnicodeDecodeError:
             print(f"Не удалось прочитать {path} в кодировке {args.encoding}")
+            sys.exit(1)
+        except LookupError:
+            print(f"Неизвестная кодировка: {args.encoding}")
             sys.exit(1)
 
         freq = count_words(text)

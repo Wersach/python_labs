@@ -21,14 +21,20 @@ def write_csv(rows: list[tuple | list], path: str | Path,
     """Записывает строки в CSV (разделитель запятая, кодировка UTF-8).
 
     Если указан header, он идёт первой строкой. Все строки должны быть
-    одной длины, иначе ValueError. Файл перезаписывается.
+    списками или кортежами одной длины, иначе TypeError или ValueError.
+    Файл перезаписывается, недостающие папки создаются.
     """
     rows = list(rows)
     for row in rows:
+        if type(row) != tuple and type(row) != list:
+            raise TypeError("строка должна быть кортежем или списком")
         if len(row) != len(rows[0]):
             raise ValueError("строки разной длины")
-    if header is not None and len(rows) > 0 and len(header) != len(rows[0]):
-        raise ValueError("длина заголовка не совпадает с длиной строк")
+    if header is not None:
+        if type(header) != tuple and type(header) != list:
+            raise TypeError("header должен быть кортежем или списком")
+        if len(rows) > 0 and len(header) != len(rows[0]):
+            raise ValueError("длина заголовка не совпадает с длиной строк")
 
     ensure_parent_dir(path)
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -53,6 +59,11 @@ if __name__ == "__main__":
         write_csv([(1, 2), (3,)], "data/lab04/bad.csv")
     except ValueError as e:
         print("ValueError:", e)
+
+    try:
+        write_csv([(1, 2), "ab"], "data/lab04/bad.csv")
+    except TypeError as e:
+        print("TypeError:", e)
 
     try:
         read_text("data/lab04/net_takogo.txt")
